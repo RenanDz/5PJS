@@ -1,6 +1,6 @@
 // Navegação entre abas, aba Dados e inicialização.
 
-const VERSAO_APP = "1.0.0";
+const VERSAO_APP = "1.0.1";
 
 const App = (() => {
   let abaAtual = "inicio";

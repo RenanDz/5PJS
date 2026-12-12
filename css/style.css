@@ -5,7 +5,7 @@
   --verde-escuro: #123c3a;
   --verde: #1f6f6b;
   --verde-claro: #e3f1ef;
-  --areia: #f7f3ea;
+  --areia: #eef3f2;     /* fundo neutro puxado do verde da marca */
   --texto: #1b1f1e;
   --texto-suave: #4a5452;
   --borda: #c9d2cf;
@@ -95,7 +95,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 1.2rem; outline: none; }
   display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   background: var(--verde-claro); border-radius: var(--raio); padding: 1rem 1.2rem; font-size: .9rem;
 }
-.caixa-dica { margin-top: 1.2rem; padding: .9rem 1.1rem; border-left: 5px solid #f0a500; background: var(--branco); border-radius: 6px; }
+.caixa-dica { margin-top: 1.2rem; padding: .9rem 1.1rem; border: 1px solid #e8cf86; background: #fff8e6; border-radius: var(--raio); }
 .link-botao { background: none; border: 0; padding: 0; font: inherit; color: var(--verde); text-decoration: underline; cursor: pointer; }
 
 /* Botões */
