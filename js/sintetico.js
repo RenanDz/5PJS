@@ -103,7 +103,7 @@ function gerarBaseSintetica() {
         intro2,
         itens,
         escore,
-        nivel: classificarEscore(escore),
+        nivel: classificarEscore(escore, escolaridade),
         barreiras
       });
     }

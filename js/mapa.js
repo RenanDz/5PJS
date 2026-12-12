@@ -4,17 +4,9 @@ const Mapa = (() => {
   let mapa = null;
   let camadaComunidades = null;
 
-  // Mesmas faixas usadas no resto do app (Mialhe et al., 2023): laranja = baixo, areia = moderado, azul = alto
+  // O nível (baixo, moderado, alto) é de cada pessoa, com o corte da escolaridade dela (Mialhe et al., 2023).
+  // Por isso a média da comunidade não recebe nível: aparece numa escala própria, de um tom só.
   const ESCALAS = {
-    media: {
-      titulo: "Nota média (eHEALS)",
-      classes: [
-        { ate: 25, cor: NIVEIS.baixo.cor, rotulo: "Baixo (até 24)" },
-        { ate: 33, cor: NIVEIS.moderado.cor, rotulo: "Moderado (25 a 32)" },
-        { ate: Infinity, cor: NIVEIS.alto.cor, rotulo: "Alto (33 a 40)" }
-      ],
-      valor: c => c.media
-    },
     // um tom só de laranja: quanto mais escuro, mais gente com letramento baixo
     pctBaixo: {
       titulo: "% com letramento baixo",
@@ -25,6 +17,17 @@ const Mapa = (() => {
         { ate: Infinity, cor: "#9c3a08", rotulo: "55% ou mais" }
       ],
       valor: c => c.pctBaixo
+    },
+    // um tom só de verde: quanto mais escuro, maior a nota média
+    media: {
+      titulo: "Nota média (eHEALS, 8 a 40)",
+      classes: [
+        { ate: 20, cor: "#d3e8e5", rotulo: "menos de 20" },
+        { ate: 25, cor: "#8fc6bf", rotulo: "20 a 24,9" },
+        { ate: 30, cor: "#3f8f87", rotulo: "25 a 29,9" },
+        { ate: Infinity, cor: "#17534e", rotulo: "30 ou mais" }
+      ],
+      valor: c => c.media
     },
     n: {
       titulo: "Número de respostas",
@@ -120,8 +123,8 @@ const Mapa = (() => {
           ${temDados ? `
           <table>
             <tr><td>Respostas</td><td><strong>${c.n}</strong></td></tr>
-            <tr><td>Nota média</td><td><strong>${formatarNumero(c.media)}</strong> de 40 (${NIVEIS[classificarEscore(Math.round(c.media))].nome.toLowerCase()})</td></tr>
-            <tr><td>Baixo</td><td>${formatarPct(c.pctBaixo)}</td></tr>
+            <tr><td>Nota média</td><td><strong>${formatarNumero(c.media)}</strong> de 40</td></tr>
+            <tr><td>Letramento baixo</td><td>${formatarPct(c.pctBaixo)}</td></tr>
             <tr><td>Moderado</td><td>${formatarPct(c.pctModerado)}</td></tr>
             <tr><td>Alto</td><td>${formatarPct(c.pctAlto)}</td></tr>
           </table>` : `<p>${c.n} resposta(s). São precisas pelo menos ${MIN_RESPOSTAS_COMUNIDADE} para mostrar o resultado.</p>`}

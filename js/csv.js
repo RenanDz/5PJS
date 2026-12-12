@@ -97,7 +97,7 @@ function lerCsv(texto) {
       intro2: Number(obj.intro2) || null,
       itens,
       escore,
-      nivel: classificarEscore(escore), // recalcula, não confia no arquivo
+      nivel: classificarEscore(escore, obj.escolaridade), // recalcula, não confia no arquivo
       barreiras: obj.barreiras ? obj.barreiras.split("|").filter(Boolean) : []
     });
   });

@@ -6,7 +6,8 @@ const Armazenamento = {
   listar() {
     try {
       const texto = localStorage.getItem(CHAVE_RESPOSTAS);
-      return texto ? JSON.parse(texto) : [];
+      // o nível é sempre recalculado: respostas gravadas antes dos cortes por escolaridade ficam certas
+      return texto ? JSON.parse(texto).map(r => ({ ...r, nivel: classificarEscore(r.escore, r.escolaridade) })) : [];
     } catch (e) {
       console.error("Erro ao ler respostas", e);
       return [];

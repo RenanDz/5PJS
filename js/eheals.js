@@ -1,7 +1,9 @@
 // Instrumento eHEALS-Br e perguntas de perfil.
 // Itens: Barros et al. (2022), Rev. Enf. Ref., conforme reproduzidos em Alves et al. (2026), Rev. Bras. Educ. Med., Quadro 1.
 // Perguntas introdutórias: Mialhe et al. (2022), Rev. Bras. Enferm.
-// Pontos de corte: Mialhe et al. (2023), Rev. Enferm. UERJ (baixo <= 24; moderado 25-32; alto 33-40).
+// Pontos de corte: Mialhe et al. (2023), Rev. Enferm. UERJ, Figura 1. Dependem da escolaridade:
+// fundamental completo ou mais: baixo <= 24; moderado 25-32; alto 33-40
+// fundamental incompleto: baixo <= 10; moderado 11-26; alto 27-40
 
 const ESCALA_LIKERT = [
   { valor: 1, texto: "Discordo totalmente" },
@@ -97,17 +99,27 @@ function calcularEscore(itens) {
   return itens.reduce((soma, v) => soma + Number(v), 0);
 }
 
-function classificarEscore(escore) {
+const CORTES = {
+  geral: { baixo: 24, moderado: 32 },
+  fund_inc: { baixo: 10, moderado: 26 }
+};
+
+function cortesPara(escolaridade) {
+  return escolaridade === "fund_inc" ? CORTES.fund_inc : CORTES.geral;
+}
+
+function classificarEscore(escore, escolaridade) {
   if (escore == null) return null;
-  if (escore <= 24) return "baixo";
-  if (escore <= 32) return "moderado";
+  const c = cortesPara(escolaridade);
+  if (escore <= c.baixo) return "baixo";
+  if (escore <= c.moderado) return "moderado";
   return "alto";
 }
 
 const NIVEIS = {
-  baixo: { nome: "Baixo", cor: "#b5470b", faixa: "8 a 24" },
-  moderado: { nome: "Moderado", cor: "#e2b84a", faixa: "25 a 32" },
-  alto: { nome: "Alto", cor: "#1d4e89", faixa: "33 a 40" }
+  baixo: { nome: "Baixo", cor: "#b5470b" },
+  moderado: { nome: "Moderado", cor: "#e2b84a" },
+  alto: { nome: "Alto", cor: "#1d4e89" }
 };
 
 function nomeComunidade(id) {

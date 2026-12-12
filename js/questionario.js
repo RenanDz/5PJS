@@ -369,7 +369,7 @@ const Questionario = (() => {
       intro2: rascunho.intro2,
       itens: rascunho.itens.slice(),
       escore,
-      nivel: classificarEscore(escore),
+      nivel: classificarEscore(escore, rascunho.escolaridade),
       barreiras: rascunho.barreiras.filter(b => b !== "nenhuma")
     };
     Armazenamento.adicionar(resposta);

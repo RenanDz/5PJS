@@ -7,29 +7,29 @@ const Painel = (() => {
 
   const posicao = v => ((v - NOTA_MIN) / (NOTA_MAX - NOTA_MIN)) * 100;
 
-  function nivelDaMedia(m) {
-    return m == null ? null : classificarEscore(Math.round(m));
-  }
-
-  // Barras na escala real da nota (8 a 40), com os cortes 24 e 32 marcados
-  function barrasNota(itens) {
+  // Barras na escala real da nota (8 a 40). Por escolaridade, cada barra ganha a cor do nível e as
+  // linhas dos cortes daquela escolaridade; nos outros recortes as pessoas têm cortes diferentes, então a barra fica neutra.
+  function barrasNota(itens, porEscolaridade) {
     return `
       <div class="barras">
         ${itens.map(i => {
-          const nivel = nivelDaMedia(i.valor);
+          const nivel = porEscolaridade ? classificarEscore(Math.round(i.valor), i.chave) : null;
+          const c = cortesPara(i.chave);
           return `
           <div class="barra-linha">
             <span class="barra-rotulo">${i.rotulo} <small>n=${i.n}</small></span>
-            <div class="barra-fundo" role="img" aria-label="${i.rotulo}: nota média ${formatarNumero(i.valor)}, nível ${NIVEIS[nivel].nome.toLowerCase()}">
-              <div class="barra-cheia nivel-${nivel}" style="width:${posicao(i.valor)}%"></div>
-              <span class="corte" style="left:${posicao(24.5)}%"></span>
-              <span class="corte" style="left:${posicao(32.5)}%"></span>
+            <div class="barra-fundo" role="img" aria-label="${i.rotulo}: nota média ${formatarNumero(i.valor)}${nivel ? `, nível ${NIVEIS[nivel].nome.toLowerCase()} para essa escolaridade` : ""}">
+              <div class="barra-cheia${nivel ? ` nivel-${nivel}` : ""}" style="width:${posicao(i.valor)}%"></div>
+              ${porEscolaridade ? `<span class="corte" style="left:${posicao(c.baixo + 0.5)}%"></span>
+              <span class="corte" style="left:${posicao(c.moderado + 0.5)}%"></span>` : ""}
             </div>
             <span class="barra-valor">${formatarNumero(i.valor)}</span>
           </div>`;
         }).join("")}
       </div>
-      <p class="nota escala-nota">Escala de 8 a 40. Linhas: limites entre baixo, moderado e alto.</p>`;
+      <p class="nota escala-nota">${porEscolaridade
+        ? "Escala de 8 a 40. Linhas: limites entre baixo, moderado e alto para cada escolaridade (Mialhe et al., 2023)."
+        : "Escala de 8 a 40."}</p>`;
   }
 
   function barrasPct(itens) {
@@ -49,13 +49,15 @@ const Painel = (() => {
       <div class="empilhada" role="img" aria-label="Baixo ${formatarPct(resumo.pctBaixo)}, moderado ${formatarPct(resumo.pctModerado)}, alto ${formatarPct(resumo.pctAlto)}">
         ${partes.map(([nivel, p]) => p > 0 ? `<div class="nivel-${nivel}" style="width:${p * 100}%">${p >= 0.08 ? formatarPct(p) : ""}</div>` : "").join("")}
       </div>
-      <div class="legenda-niveis">${Object.entries(NIVEIS).map(([k, n]) => `<span><i class="nivel-${k}"></i>${n.nome} (${n.faixa})</span>`).join("")}</div>`;
+      <div class="legenda-niveis">${Object.entries(NIVEIS).map(([k, n]) => `<span><i class="nivel-${k}"></i>${n.nome}</span>`).join("")}</div>
+      <p class="nota escala-nota">Cada pessoa é classificada pelos cortes da sua escolaridade (Mialhe et al., 2023).
+        <button type="button" class="link-botao" data-ir="sobre">Ver os cortes</button></p>`;
   }
 
   function mediaPorGrupo(respostas, campo, rotulos) {
     const grupos = agruparPor(respostas, campo);
     return Object.entries(rotulos)
-      .map(([chave, rotulo]) => ({ rotulo, valor: media((grupos[chave] || []).map(r => r.escore)), n: (grupos[chave] || []).length }))
+      .map(([chave, rotulo]) => ({ chave, rotulo, valor: media((grupos[chave] || []).map(r => r.escore)), n: (grupos[chave] || []).length }))
       .filter(i => i.n > 0);
   }
 
@@ -97,13 +99,11 @@ const Painel = (() => {
     });
     return ordenada.map(c => {
       const ok = c.n >= MIN_RESPOSTAS_COMUNIDADE;
-      const nivel = ok ? nivelDaMedia(c.media) : null;
       return `<tr>
         <td>${c.nome}</td>
         <td class="num">${c.n}</td>
         <td class="num">${ok ? formatarNumero(c.media) : "–"}</td>
-        <td>${ok ? `<span class="etiqueta nivel-${nivel}">${NIVEIS[nivel].nome}</span>` : '<span class="nota">poucas respostas</span>'}</td>
-        <td class="num">${ok ? formatarPct(c.pctBaixo) : "–"}</td>
+        <td class="num">${ok ? formatarPct(c.pctBaixo) : '<span class="nota">poucas respostas</span>'}</td>
         <td class="num">${ok ? formatarPct(c.pctAlto) : "–"}</td>
       </tr>`;
     }).join("");
@@ -127,7 +127,6 @@ const Painel = (() => {
           ${cabecalho("nome", "Comunidade")}
           ${cabecalho("n", "Respostas", true)}
           ${cabecalho("media", "Nota média", true)}
-          <th>Nível</th>
           ${cabecalho("pctBaixo", "% baixo", true)}
           ${cabecalho("pctAlto", "% alto", true)}
         </tr></thead>
@@ -149,19 +148,18 @@ const Painel = (() => {
     const moran = moranComPermutacao(ultimaLista);
     const assistidas = proporcao(respostas, r => r.modo === "assistido");
     const usaram = proporcao(respostas, r => r.usaMeuSUS === "sim");
-    const nivelGeral = nivelDaMedia(geral.media);
     const reais = respostas.filter(r => r.origem === "campo").length;
 
     const contagemBarreiras = Object.entries(BARREIRAS)
-      .map(([chave, rotulo]) => ({ rotulo, valor: proporcao(respostas, r => (r.barreiras || []).includes(chave)) }))
+      .map(([chave, rotulo]) => ({ chave, rotulo, valor: proporcao(respostas, r => (r.barreiras || []).includes(chave)) }))
       .sort((a, b) => b.valor - a.valor);
 
     alvo.innerHTML = `
       <p class="nota origem-painel">Mostrando ${respostas.length} respostas: ${reais} de coleta real e ${respostas.length - reais} sintéticas.</p>
       <div class="kpis">
         <div class="kpi"><span>Respostas</span><strong>${geral.n}</strong><small>${formatarPct(assistidas)} com agente comunitário</small></div>
-        <div class="kpi"><span>Nota média</span><strong>${formatarNumero(geral.media)}</strong><small>de 40, nível ${NIVEIS[nivelGeral].nome.toLowerCase()}</small></div>
-        <div class="kpi"><span>Letramento baixo</span><strong>${formatarPct(geral.pctBaixo)}</strong><small>nota até 24</small></div>
+        <div class="kpi"><span>Nota média</span><strong>${formatarNumero(geral.media)}</strong><small>de 40</small></div>
+        <div class="kpi"><span>Letramento baixo</span><strong>${formatarPct(geral.pctBaixo)}</strong><small>pelo corte da escolaridade</small></div>
         <div class="kpi"><span>Já usaram o Meu SUS Digital</span><strong>${formatarPct(usaram)}</strong><small>autodeclarado</small></div>
       </div>
 
@@ -172,13 +170,13 @@ const Painel = (() => {
         </section>
 
         <section class="bloco">
-          <h2>Distribuição por nível</h2>
+          <h2>Nível de letramento</h2>
           ${empilhada(geral)}
         </section>
 
         <section class="bloco">
           <h2>Nota média por escolaridade</h2>
-          ${barrasNota(mediaPorGrupo(respostas, "escolaridade", PERFIL.escolaridade.opcoes))}
+          ${barrasNota(mediaPorGrupo(respostas, "escolaridade", PERFIL.escolaridade.opcoes), true)}
         </section>
 
         <section class="bloco">

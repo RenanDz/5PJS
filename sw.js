@@ -1,7 +1,7 @@
 // Service worker: guarda os arquivos do app para funcionar sem internet.
 // Os blocos do mapa de fundo (OpenStreetMap) ficam em cache conforme são vistos.
 
-const VERSAO_CACHE = "inclusahealth-v1.1.0";
+const VERSAO_CACHE = "inclusahealth-v1.2.0";
 const CACHE_MAPA = "inclusahealth-tiles";
 const LIMITE_TILES = 400;
 
