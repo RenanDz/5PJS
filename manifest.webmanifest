@@ -1,0 +1,14 @@
+{
+  "name": "InclusaHealth-Geo",
+  "short_name": "InclusaHealth",
+  "description": "Mapeamento participativo do letramento digital em saúde no Complexo da Maré",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f3ea",
+  "theme_color": "#123c3a",
+  "icons": [
+    { "src": "icons/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
