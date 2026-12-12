@@ -26,12 +26,30 @@
   </header>
 
   <nav class="abas" aria-label="Seções do aplicativo">
-    <button type="button" data-aba="inicio" aria-current="page">Início</button>
-    <button type="button" data-aba="responder">Responder</button>
-    <button type="button" data-aba="mapa">Mapa</button>
-    <button type="button" data-aba="painel">Painel</button>
-    <button type="button" data-aba="dados">Dados</button>
-    <button type="button" data-aba="sobre">Sobre</button>
+    <button type="button" data-aba="inicio" aria-current="page">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>
+      <span>Início</span>
+    </button>
+    <button type="button" data-aba="responder">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 12l2 2 4-4M8.5 17.5h7"/></svg>
+      <span>Responder</span>
+    </button>
+    <button type="button" data-aba="mapa">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+      <span>Mapa</span>
+    </button>
+    <button type="button" data-aba="painel">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/></svg>
+      <span>Painel</span>
+    </button>
+    <button type="button" data-aba="dados">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg>
+      <span>Dados</span>
+    </button>
+    <button type="button" data-aba="sobre">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg>
+      <span>Sobre</span>
+    </button>
   </nav>
 
   <div id="aviso-sintetico" class="aviso-sintetico" hidden>
@@ -51,20 +69,17 @@
       </p>
 
       <div class="cartoes-inicio">
-        <button type="button" class="cartao-acao" data-ir="responder">
-          <span class="cartao-num">1</span>
+        <button type="button" class="cartao-acao cartao-principal" data-ir="responder">
           <strong>Responder o questionário</strong>
-          <span>Perguntas curtas, uma por tela, com opção de ouvir em voz alta. Leva uns 5 minutos.</span>
+          <span>Para moradores e agentes comunitários. Perguntas curtas, uma por tela, com opção de ouvir em voz alta. Leva uns 5 minutos.</span>
         </button>
         <button type="button" class="cartao-acao" data-ir="mapa">
-          <span class="cartao-num">2</span>
           <strong>Ver o mapa</strong>
-          <span>Resultado médio de cada uma das 16 comunidades.</span>
+          <span>Resultado de cada uma das 16 comunidades da Maré.</span>
         </button>
         <button type="button" class="cartao-acao" data-ir="painel">
-          <span class="cartao-num">3</span>
           <strong>Abrir o painel</strong>
-          <span>Indicadores, barreiras mais citadas e análise espacial.</span>
+          <span>Para pesquisadores e gestores: indicadores, barreiras e análise espacial.</span>
         </button>
       </div>
 
@@ -87,9 +102,17 @@
       <p id="passo-texto" class="passo-texto" aria-live="polite"></p>
       <form id="form-questionario" novalidate>
         <div id="passo" class="passo"></div>
-        <div class="navegacao-passo">
+        <div id="navegacao-passo" class="navegacao-passo">
           <button type="button" id="btn-voltar" class="botao secundario">Voltar</button>
+          <button type="button" id="btn-sair" class="botao-texto">Sair</button>
           <button type="submit" id="btn-avancar" class="botao primario">Continuar</button>
+        </div>
+        <div id="confirmar-saida" class="confirmacao" hidden role="alertdialog" aria-labelledby="texto-saida">
+          <p id="texto-saida">Sair sem salvar esta resposta? O que foi respondido até agora será descartado.</p>
+          <div class="grupo-botoes">
+            <button type="button" class="botao perigo" id="sair-sim">Sair sem salvar</button>
+            <button type="button" class="botao secundario" id="sair-nao">Continuar respondendo</button>
+          </div>
         </div>
       </form>
     </section>
@@ -98,23 +121,35 @@
     <section id="aba-mapa" class="aba" aria-labelledby="t-mapa" hidden>
       <div class="cabecalho-aba">
         <h1 id="t-mapa">Mapa do letramento digital em saúde</h1>
-        <label class="seletor">
-          Mostrar
-          <select id="indicador-mapa">
-            <option value="media">Escore médio eHEALS</option>
-            <option value="pctBaixo">% com letramento baixo</option>
-            <option value="n">Número de respostas</option>
-          </select>
-        </label>
+        <div class="filtros">
+          <label class="seletor">
+            Mostrar
+            <select id="indicador-mapa">
+              <option value="media">Nota média (eHEALS, 8 a 40)</option>
+              <option value="pctBaixo">% com letramento baixo</option>
+              <option value="n">Número de respostas</option>
+            </select>
+          </label>
+          <label class="seletor">
+            Origem dos dados
+            <select class="filtro-origem" data-filtro-origem>
+              <option value="todos">Todos</option>
+              <option value="campo">Só coleta real</option>
+              <option value="sintetico">Só sintéticos</option>
+            </select>
+          </label>
+        </div>
       </div>
+      <p id="mapa-vazio" class="caixa-dica" hidden></p>
       <div class="mapa-wrap">
         <div id="mapa" role="region" aria-label="Mapa do Complexo da Maré com o resultado de cada comunidade"></div>
         <aside id="legenda" class="legenda" aria-label="Legenda do mapa"></aside>
       </div>
       <p class="nota">
-        Cada círculo é uma comunidade (tamanho proporcional ao número de respostas).
-        Contorno tracejado: limite oficial do bairro Maré. Áreas sombreadas: favelas do cadastro SABREN/IPP 2022.
-        Comunidades com menos de 5 respostas aparecem em cinza. A mesma informação está em tabela no Painel.
+        Cada círculo é uma comunidade (tamanho proporcional ao número de respostas); toque para ver os números.
+        Contorno tracejado: limite oficial do bairro Maré. Áreas sombreadas: favelas do cadastro da Prefeitura (IPP, 2022).
+        Marcílio Dias fica ao norte, fora do limite oficial do bairro. Comunidades com menos de 5 respostas aparecem em cinza.
+        <button type="button" class="link-botao" data-ir="painel">Ver os mesmos dados em tabela</button>.
       </p>
     </section>
 
@@ -124,7 +159,7 @@
         <h1 id="t-painel">Painel</h1>
         <label class="seletor">
           Origem dos dados
-          <select id="filtro-origem">
+          <select class="filtro-origem" data-filtro-origem>
             <option value="todos">Todos</option>
             <option value="campo">Só coleta real</option>
             <option value="sintetico">Só sintéticos</option>
@@ -140,26 +175,35 @@
       <p>Tudo fica salvo só neste navegador. Exporte o CSV para juntar a coleta de vários aparelhos.</p>
       <div id="resumo-dados" class="resumo-dados"></div>
 
+      <h2>Coleta</h2>
       <div class="grupo-botoes">
         <button type="button" class="botao primario" data-acao="exportar">Exportar CSV</button>
+        <button type="button" class="botao secundario" data-acao="exportar-real">Exportar só coleta real</button>
         <label class="botao secundario arquivo">
           Importar CSV
           <input type="file" id="importar-csv" accept=".csv,text/csv">
         </label>
-        <button type="button" class="botao secundario" data-acao="carregar-sintetico">Carregar base sintética</button>
       </div>
 
-      <h2>Apagar</h2>
+      <h2>Demonstração</h2>
+      <p class="nota">Respostas simuladas para mostrar o mapa e o painel funcionando. Não misture com a coleta real na análise.</p>
       <div class="grupo-botoes">
+        <button type="button" class="botao secundario" data-acao="carregar-sintetico">Carregar base sintética</button>
         <button type="button" class="botao perigo" data-acao="apagar-sinteticos">Apagar só os sintéticos</button>
-        <button type="button" class="botao perigo" data-acao="apagar-tudo">Apagar tudo</button>
+      </div>
+
+      <h2>Apagar tudo</h2>
+      <div class="grupo-botoes">
+        <button type="button" class="botao perigo" data-acao="apagar-tudo">Apagar todas as respostas</button>
       </div>
       <div id="confirmacao" class="confirmacao" hidden role="alertdialog" aria-labelledby="confirmacao-texto">
         <p id="confirmacao-texto"></p>
-        <button type="button" class="botao perigo" id="confirmar-sim">Sim, apagar</button>
-        <button type="button" class="botao secundario" id="confirmar-nao">Cancelar</button>
+        <div class="grupo-botoes">
+          <button type="button" class="botao perigo" id="confirmar-sim">Sim, apagar</button>
+          <button type="button" class="botao secundario" id="confirmar-exportar" data-acao="exportar">Exportar antes</button>
+          <button type="button" class="botao secundario" id="confirmar-nao">Cancelar</button>
+        </div>
       </div>
-      <p id="msg-dados" class="msg" role="status" aria-live="polite"></p>
 
       <h2>Últimas respostas</h2>
       <div id="tabela-ultimas" class="tabela-rolagem"></div>
@@ -174,12 +218,18 @@
       </p>
       <p><strong>Autores:</strong> Renan Dias e Augusto Macedo.</p>
 
-      <h2>O que o questionário mede</h2>
+      <h2 id="sobre-instrumento">O que o questionário mede</h2>
       <p>
         Usamos a eHEALS-Br, versão brasileira da <em>eHealth Literacy Scale</em> (Norman e Skinner, 2006;
         adaptação de Barros et al., 2022). São 8 afirmações respondidas de 1 (discordo totalmente) a 5 (concordo totalmente),
-        com escore de 8 a 40. Classificação de Mialhe et al. (2023): baixo até 24, moderado de 25 a 32, alto de 33 a 40.
-        As duas perguntas iniciais (utilidade e importância da internet) não entram no escore.
+        com nota de 8 a 40. Classificação de Mialhe et al. (2023): baixo até 24, moderado de 25 a 32, alto de 33 a 40.
+        As duas perguntas iniciais (utilidade e importância da internet) não entram na nota.
+      </p>
+
+      <h2 id="sobre-moran">Índice de Moran</h2>
+      <p>
+        Mede se comunidades vizinhas têm resultados parecidos. Perto de zero: sem padrão no território.
+        Positivo e com p abaixo de 0,05: a dificuldade se concentra em uma parte da Maré.
       </p>
 
       <h2>Dados sintéticos</h2>
@@ -207,6 +257,8 @@
       <p class="nota">Versão do aplicativo: <span id="versao-app"></span></p>
     </section>
   </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <footer class="rodape">
     Projeto acadêmico, sem vínculo com órgãos públicos. Não substitui atendimento de saúde.

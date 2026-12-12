@@ -1,20 +1,35 @@
-// Navegação entre abas, aba Dados e inicialização.
+// Navegação entre abas, filtro de origem, aba Dados e inicialização.
 
-const VERSAO_APP = "1.0.1";
+const VERSAO_APP = "1.1.0";
 
 const App = (() => {
   let abaAtual = "inicio";
+  let filtroOrigem = null;          // null = ainda no padrão automático
+  let backupDesfazer = null;
+  let timerToast = null;
 
   const $ = id => document.getElementById(id);
 
+  // Padrão: se já existe coleta real, mostra só ela; senão, mostra tudo
+  function origemAtual() {
+    if (filtroOrigem) return filtroOrigem;
+    return Armazenamento.listar().some(r => r.origem === "campo") ? "campo" : "todos";
+  }
+
   function respostasFiltradas() {
     const todas = Armazenamento.listar();
-    const filtro = $("filtro-origem").value;
-    return filtro === "todos" ? todas : todas.filter(r => r.origem === filtro);
+    const origem = origemAtual();
+    return origem === "todos" ? todas : todas.filter(r => r.origem === origem);
+  }
+
+  function sincronizarFiltros() {
+    document.querySelectorAll("[data-filtro-origem]").forEach(s => { s.value = origemAtual(); });
   }
 
   function irPara(aba, { focar = true } = {}) {
+    if (abaAtual === "responder" && aba !== "responder") Questionario.aoSair();
     abaAtual = aba;
+    document.body.dataset.aba = aba;
     document.querySelectorAll(".aba").forEach(s => { s.hidden = s.id !== "aba-" + aba; });
     document.querySelectorAll(".abas button").forEach(b => {
       if (b.dataset.aba === aba) b.setAttribute("aria-current", "page");
@@ -30,8 +45,9 @@ const App = (() => {
   }
 
   function atualizarAbaAtual() {
-    if (abaAtual === "mapa") Mapa.aoMostrar(respostasFiltradas());
-    if (abaAtual === "painel") Painel.render(respostasFiltradas());
+    sincronizarFiltros();
+    if (abaAtual === "mapa") Mapa.aoMostrar(respostasFiltradas(), origemAtual());
+    if (abaAtual === "painel") Painel.render(respostasFiltradas(), origemAtual());
     if (abaAtual === "dados") renderDados();
   }
 
@@ -41,6 +57,29 @@ const App = (() => {
     $("aviso-sintetico").hidden = sinteticos === 0;
     $("qtd-sinteticos").textContent = sinteticos;
     $("inicio-vazio").hidden = todas.length > 0;
+  }
+
+  // ---------- aviso flutuante ----------
+
+  function toast(texto, acao) {
+    const t = $("toast");
+    t.innerHTML = `<span>${texto}</span>`;
+    if (acao) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "toast-acao";
+      b.textContent = acao.rotulo;
+      b.addEventListener("click", () => { acao.executar(); esconderToast(); });
+      t.appendChild(b);
+    }
+    t.hidden = false;
+    clearTimeout(timerToast);
+    timerToast = setTimeout(esconderToast, acao ? 10000 : 5000);
+  }
+
+  function esconderToast() {
+    $("toast").hidden = true;
+    backupDesfazer = null;
   }
 
   // ---------- aba Dados ----------
@@ -56,32 +95,28 @@ const App = (() => {
     const ultimas = todas.slice().sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).slice(0, 15);
     $("tabela-ultimas").innerHTML = ultimas.length ? `
       <table class="tabela">
-        <thead><tr><th>Data</th><th>Comunidade</th><th>Origem</th><th class="num">Escore</th><th>Nível</th></tr></thead>
+        <thead><tr><th>Data</th><th>Comunidade</th><th>Origem</th><th class="num">Nota</th><th>Nível</th></tr></thead>
         <tbody>${ultimas.map(r => `<tr>
           <td>${new Date(r.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</td>
           <td>${nomeComunidade(r.comunidade)}</td>
           <td>${r.origem === "sintetico" ? "Sintética" : "Coleta"}</td>
           <td class="num">${r.escore}</td>
-          <td><span class="etiqueta" style="background:${NIVEIS[r.nivel].cor};${r.nivel === "moderado" ? "color:#1b1f1e" : ""}">${NIVEIS[r.nivel].nome}</span></td>
+          <td><span class="etiqueta nivel-${r.nivel}">${NIVEIS[r.nivel].nome}</span></td>
         </tr>`).join("")}</tbody>
       </table>` : `<p class="nota">Nenhuma resposta ainda.</p>`;
   }
 
-  function mensagem(texto) {
-    $("msg-dados").textContent = texto;
-  }
-
   function carregarSintetico() {
     const incluidas = Armazenamento.adicionarVarias(gerarBaseSintetica());
-    mensagem(incluidas ? `${incluidas} respostas sintéticas carregadas.` : "A base sintética já estava carregada.");
+    toast(incluidas ? `${incluidas} respostas sintéticas carregadas.` : "A base sintética já estava carregada.");
   }
 
-  function exportar() {
-    const todas = Armazenamento.listar();
-    if (!todas.length) return mensagem("Não há respostas para exportar.");
+  function exportar(soReal = false) {
+    const lista = Armazenamento.listar().filter(r => !soReal || r.origem === "campo");
+    if (!lista.length) return toast(soReal ? "Ainda não há respostas de coleta real." : "Não há respostas para exportar.");
     const data = new Date().toISOString().slice(0, 10);
-    baixarArquivo(`inclusahealth-respostas-${data}.csv`, gerarCsv(todas), "text/csv;charset=utf-8");
-    mensagem(`${todas.length} respostas exportadas.`);
+    baixarArquivo(`inclusahealth-${soReal ? "coleta" : "respostas"}-${data}.csv`, gerarCsv(lista), "text/csv;charset=utf-8");
+    toast(`${lista.length} respostas exportadas.`);
   }
 
   function importar(arquivo) {
@@ -91,8 +126,8 @@ const App = (() => {
       const incluidas = respostas.length ? Armazenamento.adicionarVarias(respostas) : 0;
       let texto = `${incluidas} respostas importadas`;
       if (respostas.length > incluidas) texto += ` (${respostas.length - incluidas} já existiam)`;
-      if (erros.length) texto += `. ${erros.length} linha(s) com problema: ${erros.slice(0, 3).join(" ")}`;
-      mensagem(texto + ".");
+      if (erros.length) texto += `. ${erros.length} linha(s) com problema: ${erros.slice(0, 2).join(" ")}`;
+      toast(texto + ".");
     };
     leitor.readAsText(arquivo, "utf-8");
   }
@@ -104,12 +139,27 @@ const App = (() => {
     $("confirmacao").hidden = false;
     $("confirmar-nao").focus();
   }
+  function fecharConfirmacao() {
+    $("confirmacao").hidden = true;
+    acaoPendente = null;
+  }
+
+  function apagarComDesfazer(filtro, mensagem) {
+    const todas = Armazenamento.listar();
+    backupDesfazer = todas;
+    Armazenamento.salvarTodas(todas.filter(filtro));
+    toast(mensagem, {
+      rotulo: "Desfazer",
+      executar: () => { if (backupDesfazer) Armazenamento.salvarTodas(backupDesfazer); }
+    });
+  }
 
   // ---------- status de conexão ----------
 
   function atualizarRede() {
     const el = $("status-rede");
-    el.textContent = navigator.onLine ? "Online" : "Offline: respostas salvas no aparelho";
+    el.textContent = navigator.onLine ? "Online" : "Offline";
+    el.title = navigator.onLine ? "" : "Sem internet. As respostas continuam sendo salvas no aparelho.";
     el.classList.toggle("offline", !navigator.onLine);
   }
 
@@ -117,42 +167,58 @@ const App = (() => {
     $("versao-app").textContent = VERSAO_APP;
 
     document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
+    document.addEventListener("ir-para", e => irPara(e.detail));
 
     document.body.addEventListener("click", e => {
       const ir = e.target.closest("[data-ir]");
       if (ir) return irPara(ir.dataset.ir);
       const acao = e.target.closest("[data-acao]");
       if (!acao) return;
+      const todas = Armazenamento.listar();
+      const reais = todas.filter(r => r.origem === "campo").length;
       switch (acao.dataset.acao) {
         case "carregar-sintetico": carregarSintetico(); break;
         case "exportar": exportar(); break;
-        case "apagar-sinteticos":
-          pedirConfirmacao("Apagar todas as respostas sintéticas? As respostas de coleta real continuam.", () => {
-            Armazenamento.removerSinteticos(); mensagem("Respostas sintéticas apagadas.");
-          });
+        case "exportar-real": exportar(true); break;
+        case "apagar-sinteticos": {
+          const n = todas.length - reais;
+          if (!n) return toast("Não há respostas sintéticas.");
+          pedirConfirmacao(`Apagar ${n} respostas sintéticas? As ${reais} de coleta real continuam.`, () =>
+            apagarComDesfazer(r => r.origem !== "sintetico", `${n} respostas sintéticas apagadas.`));
           break;
-        case "apagar-tudo":
-          pedirConfirmacao("Apagar TODAS as respostas deste aparelho? Exporte o CSV antes, se precisar.", () => {
-            Armazenamento.apagarTudo(); mensagem("Todas as respostas foram apagadas.");
-          });
+        }
+        case "apagar-tudo": {
+          if (!todas.length) return toast("Não há respostas para apagar.");
+          pedirConfirmacao(
+            `Apagar ${todas.length} respostas deste aparelho${reais ? `, incluindo ${reais} de coleta real` : ""}? ` +
+            (reais ? "Exporte o CSV antes, se ainda não exportou." : ""),
+            () => apagarComDesfazer(() => false, `${todas.length} respostas apagadas.`));
           break;
+        }
       }
     });
 
     $("confirmar-sim").addEventListener("click", () => {
-      $("confirmacao").hidden = true;
-      if (acaoPendente) acaoPendente();
-      acaoPendente = null;
+      const acao = acaoPendente;
+      fecharConfirmacao();
+      if (acao) acao();
     });
-    $("confirmar-nao").addEventListener("click", () => { $("confirmacao").hidden = true; acaoPendente = null; });
+    $("confirmar-nao").addEventListener("click", fecharConfirmacao);
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !$("confirmacao").hidden) fecharConfirmacao();
+      if (e.key === "Escape" && !$("confirmar-saida").hidden) $("confirmar-saida").hidden = true;
+    });
 
     $("importar-csv").addEventListener("change", e => {
       if (e.target.files[0]) importar(e.target.files[0]);
       e.target.value = "";
     });
 
-    $("indicador-mapa").addEventListener("change", () => Mapa.atualizar(respostasFiltradas()));
-    $("filtro-origem").addEventListener("change", atualizarAbaAtual);
+    $("indicador-mapa").addEventListener("change", () => Mapa.atualizar(respostasFiltradas(), origemAtual()));
+    document.querySelectorAll("[data-filtro-origem]").forEach(s => s.addEventListener("change", () => {
+      filtroOrigem = s.value;
+      atualizarAbaAtual();
+    }));
 
     document.addEventListener("dados-alterados", () => { atualizarAvisos(); atualizarAbaAtual(); });
     window.addEventListener("online", atualizarRede);
